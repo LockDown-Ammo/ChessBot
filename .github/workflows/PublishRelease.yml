@@ -26,9 +26,6 @@ jobs:
           echo "Tag Name: $TAG_NAME"
           echo "Tag Message: $TAG_MESSAGE"
 
-
-      - name: Get Tag Name and Message
-
       - name: Setup .NET Core SDK
         uses: actions/setup-dotnet@v4.3.1
         with:
