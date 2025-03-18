@@ -53,7 +53,7 @@ jobs:
       - name: Rename the published file
         run: |
           $new_name = "ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe"
-          Rename-Item -Path ./publish/YourApp.exe -NewName $new_name
+          Rename-Item -Path ./publish/ChessBot.exe -NewName $new_name
           Write-Host "Renamed file to $new_name"
           
 
@@ -102,7 +102,7 @@ jobs:
       - name: Rename the published file
         run: |
           $new_name = "ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe"
-          Rename-Item -Path ./publish/YourApp.exe -NewName $new_name
+          Rename-Item -Path ./publish/ChessBot.exe -NewName $new_name
           Write-Host "Renamed file to $new_name"
 
       
