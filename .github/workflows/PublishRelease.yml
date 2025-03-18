@@ -86,8 +86,8 @@ jobs:
           Write-Host "Tag Name: $TAG_NAME"
           Write-Host "Tag Message: $TAG_MESSAGE"
 
-          Write-Host "TAG_NAME=$TAG_NAME" >> $env:GITHUB_ENV
-          Write-Host "TAG_MESSAGE=$TAG_MESSAGE" >> $env:GITHUB_ENV
+          echo "TAG_NAME=$TAG_NAME" >> $env:GITHUB_ENV
+          echo "TAG_MESSAGE=$TAG_MESSAGE" >> $env:GITHUB_ENV
 
       - name: Set up .NET SDK 9.0
         uses: actions/setup-dotnet@v1
