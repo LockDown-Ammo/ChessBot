@@ -6,7 +6,17 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <GenerateProgramFile>false</GenerateProgramFile>
+        <PublishSingleFile>true</PublishSingleFile>
+        <PublishTrimmed>true</PublishTrimmed>
     </PropertyGroup>
+
+    <Target Name="PostPublish" AfterTargets="Publish">
+        <RemoveDir Directories="$(PublishDir)\*" Condition="'$(PublishDir)' != ''" />
+        <ItemGroup>
+            <FilesToKeep Include="$(PublishDir)\**\*.exe" />
+        </ItemGroup>
+        <Copy SourceFiles="@(FilesToKeep)" DestinationFolder="$(PublishDir)" />
+    </Target>
 
     <ItemGroup>
         <Folder Include="resources\"/>
