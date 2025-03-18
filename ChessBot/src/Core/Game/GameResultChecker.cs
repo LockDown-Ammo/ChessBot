@@ -11,10 +11,13 @@ namespace ChessBot.Core
                    gameResult == GameResult.FiftyMoveRule;
         }
         
-        public static GameResult GetGameResult(Board board)
+        public static GameResult GetGameResult(Board board, MoveGenerator moveGenerator = null, Span<Move> moves = new(), bool MovesCached = false)
         {
-            MoveGenerator moveGenerator = new MoveGenerator();
-            Span<Move> moves = moveGenerator.GenerateMoves(board);
+            if(!MovesCached || moveGenerator == null)
+            {
+                moveGenerator = new MoveGenerator();
+                moves = moveGenerator.GenerateMoves(board);
+            }
             if (moves.Length == 0)
             {
                 if (moveGenerator.inCheck)
@@ -28,6 +31,12 @@ namespace ChessBot.Core
             if (board.fiftyMoveCounter >= 100)
             {
                 return GameResult.FiftyMoveRule;
+            }
+            
+            int repCount = board.RepetitionPositionHistory.Count((x => x == board.CurrentGameState.hash));
+            if (repCount >= 3)
+            {
+                return GameResult.Repetition;
             }
 
             return GameResult.InProgress;
