@@ -7,17 +7,7 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
-    inputs:
-      tag_name:
-        description: 'Tag name (e.g., v1.0)'
-        required: true
-        default: 'v1.0'
-      tag_message:
-        description: 'Tag message (e.g., Release v1.0)'
-        required: true
-        default: 'Random'
-      
+
 jobs:
   build:
     runs-on: windows-latest
@@ -69,53 +59,3 @@ jobs:
           files: ./publish/ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  test-job:
-    runs-on: windows-latest
-
-    steps:
-      - name: Checkout code at the tagged commit
-        uses: actions/checkout@v2
-        with:
-          ref: ${{ github.ref }}
-
-      - name: Get the tag name and message from inputs
-        id: tag_info
-        run: |
-          $TAG_NAME = "${{ github.event.inputs.tag_name }}"
-          $TAG_MESSAGE = "${{ github.event.inputs.tag_message }}"
-
-          Write-Host "Tag Name: $TAG_NAME"
-          Write-Host "Tag Message: $TAG_MESSAGE"
-
-          echo "TAG_NAME=$TAG_NAME" >> $env:GITHUB_ENV
-          echo "TAG_MESSAGE=$TAG_MESSAGE" >> $env:GITHUB_ENV
-
-      - name: Set up .NET SDK 9.0
-        uses: actions/setup-dotnet@v1
-        with:
-          dotnet-version: '9.0'
-
-      - name: Publish the project
-        run: dotnet publish -c Release --self-contained true --output ./publish
-      
-      - name: Rename the published file
-        run: |
-          $new_name = "ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe"
-          Rename-Item -Path ./publish/ChessBot.exe -NewName $new_name
-          Write-Host "Renamed file to $new_name"
-
-      
-      - name: Create Github Release
-        id: create-release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.TAG_NAME }}
-          name: ${{ env.TAG_NAME }} ${{ env.TAG_MESSAGE}}
-          body: 'Automatic Release'
-          draft: false
-          prerelease: false
-          files: ./publish/ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
