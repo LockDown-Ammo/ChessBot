@@ -91,7 +91,7 @@ public class EngineInterface
         }
         else
         {
-            Respond("Invalid position command (expected 'startpos' or 'fen')");
+            Respond("error Invalid position command (expected 'startpos' or 'fen')");
             return;
         }
 
