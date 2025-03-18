@@ -1,0 +1,58 @@
+name: Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+      
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Get the tag name and message
+        id: tag_info
+        run: |
+          TAG_NAME="${GITHUB_REF#refs/tags/}"
+          echo "TAG_NAME=$TAG_NAME" >> $GITHUB_ENV
+
+          TAG_MESSAGE=$(git tag -n -l "$TAG_NAME" | head -n 1)  # Get the message of the specific tag
+          echo "TAG_MESSAGE=$TAG_MESSAGE" >> $GITHUB_ENV
+
+          echo "Tag Name: $TAG_NAME"
+          echo "Tag Message: $TAG_MESSAGE"
+
+
+      - name: Get Tag Name and Message
+
+      - name: Setup .NET Core SDK
+        uses: actions/setup-dotnet@v4.3.1
+        with:
+          dotnet-version: '9.0'
+
+      - name: Publish Project
+        run: dotnet publish -c Release --self-contained true --output ./publish
+
+      - name: Create Github Release
+        id: create-release
+        uses: gh actions/create-release@master
+        with:
+          tag_name: ${{ env.TAG_NAME }}
+          release_name: ${{ env.TAG_NAME }} ${{ env.TAG_MESSAGE}}
+          body: 'Automatic Release'
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Release Assets
+        uses: gh actions/upload-release-asset@master
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./publish/ChessBot.exe
+          asset_name: ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
+          asset_content_type: application/octet-stream
