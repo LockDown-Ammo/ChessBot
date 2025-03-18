@@ -27,18 +27,14 @@ jobs:
       - name: Get the tag name and message
         id: tag_info
         run: |
-          echo "Getting tag info..."
-          
-          TAG_NAME=${GITHUB_REF#refs/tags/}
+          $TAG_NAME = "${{ github.ref }}" -replace '^refs/tags/', ''
+          Write-Host "Extracted Tag Name: $TAG_NAME"
 
-          TAG_MESSAGE=$(git tag -n -l "$TAG_NAME" | head -n 1)
+          $TAG_MESSAGE = git tag -n -l "$TAG_NAME" | Select-Object -First 1
+          Write-Host "Tag Message: $TAG_MESSAGE"
 
-          echo "Tag Name: $TAG_NAME"
-          echo "Tag Message: $TAG_MESSAGE"
-
-          # Set these as environment variables for later steps
-          echo "TAG_NAME=$TAG_NAME" >> $GITHUB_ENV
-          echo "TAG_MESSAGE=$TAG_MESSAGE" >> $GITHUB_ENV
+          echo "TAG_NAME=$TAG_NAME" >> $env:GITHUB_ENV
+          echo "TAG_MESSAGE=$TAG_MESSAGE" >> $env:GITHUB_ENV
 
 
       - name: Setup .NET Core SDK
