@@ -32,16 +32,13 @@ jobs:
         run: |
           $TAG_NAME = "${{ github.ref }}" -replace '^refs/tags/', ''
           Write-Host "Extracted Tag Name: $TAG_NAME"
-
+          
           $TAG_MESSAGE = git tag -n -l "$TAG_NAME" | Select-Object -First 1
-          Write-Host "Tag Message: $TAG_MESSAGE"
-
-          $TAG_MESSAGES = $TAG_MESSAGE -replace '^\S+\s+', ''
-          Write-Host "Cleaned Tag Message: $TAG_MESSAGES"
-
-          $TAG_MESSAGE = $TAG_MESSAGE.Trim()
+          Write-Host "Tag Message Before Cleanup: $TAG_MESSAGE"
+          
+          $TAG_MESSAGE = $TAG_MESSAGE -replace "^$TAG_NAME\s+", ''
           Write-Host "Cleaned Tag Message: $TAG_MESSAGE"
-
+          
           echo "TAG_NAME=$TAG_NAME" >> $env:GITHUB_ENV
           echo "TAG_MESSAGE=$TAG_MESSAGE" >> $env:GITHUB_ENV
 
@@ -53,25 +50,26 @@ jobs:
       - name: Publish Project
         run: dotnet publish -c Release --self-contained true --output ./publish
 
+      - name: Rename the published file
+        run: |
+          $new_name = "ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe"
+          Rename-Item -Path ./publish/YourApp.exe -NewName $new_name
+          Write-Host "Renamed file to $new_name"
+          
+
       - name: Create Github Release
         id: create-release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
-          release_name: ${{ env.TAG_NAME }} ${{ env.TAG_MESSAGE}}
+          name: ${{ env.TAG_NAME }} ${{ env.TAG_MESSAGE}}
           body: 'Automatic Release'
           draft: false
           prerelease: false
+          files: ./publish/ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload Release Assets
-        uses: softprops/action-gh-release@v2
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./publish/ChessBot.exe
-          asset_name: ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
-          asset_content_type: application/octet-stream
   test-job:
     runs-on: windows-latest
 
@@ -99,28 +97,25 @@ jobs:
           dotnet-version: '9.0'
 
       - name: Publish the project
+        run: dotnet publish -c Release --self-contained true --output ./publish
+      
+      - name: Rename the published file
         run: |
-          # Publish your .NET Console Application
-          dotnet publish -c Release -r win-x64 --self-contained true --output ./publish
+          $new_name = "ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe"
+          Rename-Item -Path ./publish/YourApp.exe -NewName $new_name
+          Write-Host "Renamed file to $new_name"
 
-      - name: Create GitHub Release
-        id: create_release
-        uses: softprops/action-gh-release@v1
+      
+      - name: Create Github Release
+        id: create-release
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
-          release_name: ChessBot ${{ env.TAG_NAME }} ${{ env.TAG_MESSAGE }}
-          body: 'Release created by GitHub Actions'
+          name: ${{ env.TAG_NAME }} ${{ env.TAG_MESSAGE}}
+          body: 'Automatic Release'
           draft: false
           prerelease: false
-          dry-run: true
+          files: ./publish/ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload Release Asset
-        uses: softprops/action-gh-release@v1
-        with:
-          dry-run: true
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./publish/YourApp.exe
-          asset_name: ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
-          asset_content_type: application/octet-stream
