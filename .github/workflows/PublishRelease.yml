@@ -29,16 +29,16 @@ jobs:
         run: |
           echo "Getting tag info..."
           
-          powershell -Command |
-            $TAG_NAME = $env:GITHUB_REF -replace '^refs/tags/', ''  # Remove the refs/tags/ prefix
-            echo "TAG_NAME=$TAG_NAME" >> $env:GITHUB_ENV
+          TAG_NAME=${GITHUB_REF#refs/tags/}
 
-            $TAG_MESSAGE = git tag -n -l "$TAG_NAME" | Select-Object -First 1
-            echo "TAG_MESSAGE=$TAG_MESSAGE" >> $env:GITHUB_ENV
+          TAG_MESSAGE=$(git tag -n -l "$TAG_NAME" | head -n 1)
 
-            # Debug output
-            echo "Tag Name: $TAG_NAME"
-            echo "Tag Message: $TAG_MESSAGE"
+          echo "Tag Name: $TAG_NAME"
+          echo "Tag Message: $TAG_MESSAGE"
+
+          # Set these as environment variables for later steps
+          echo "TAG_NAME=$TAG_NAME" >> $GITHUB_ENV
+          echo "TAG_MESSAGE=$TAG_MESSAGE" >> $GITHUB_ENV
 
 
       - name: Setup .NET Core SDK
