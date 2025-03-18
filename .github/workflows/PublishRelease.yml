@@ -36,7 +36,7 @@ jobs:
 
       - name: Create Github Release
         id: create-release
-        uses: gh actions/create-release@master
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
           release_name: ${{ env.TAG_NAME }} ${{ env.TAG_MESSAGE}}
@@ -47,7 +47,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload Release Assets
-        uses: gh actions/upload-release-asset@master
+        uses: softprops/action-gh-release@v2
         with:
           upload_url: ${{ steps.create_release.outputs.upload_url }}
           asset_path: ./publish/ChessBot.exe
