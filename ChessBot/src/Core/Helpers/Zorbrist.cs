@@ -4,7 +4,7 @@ namespace ChessBot.Core
 
     public static class Zorbrist
     {
-        public static readonly ulong[,] PieceKeys;
+        public static readonly ulong[,] PieceKeys = new ulong[Piece.MaxPieceIndex + 1, 64];
         public static readonly ulong[] CastlingKeys = new ulong[16];
         public static readonly ulong[] EnPassantKeys = new ulong[9];
         public static readonly ulong blackMove;
