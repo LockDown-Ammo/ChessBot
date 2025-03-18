@@ -1,5 +1,8 @@
 name: Publish Release
 
+permissions:
+  contents: write
+
 on:
   push:
     tags:
@@ -33,9 +36,14 @@ jobs:
           $TAG_MESSAGE = git tag -n -l "$TAG_NAME" | Select-Object -First 1
           Write-Host "Tag Message: $TAG_MESSAGE"
 
+          $TAG_MESSAGES = $TAG_MESSAGE -replace '^\S+\s+', ''
+          Write-Host "Cleaned Tag Message: $TAG_MESSAGES"
+
+          $TAG_MESSAGE = $TAG_MESSAGE.Trim()
+          Write-Host "Cleaned Tag Message: $TAG_MESSAGE"
+
           echo "TAG_NAME=$TAG_NAME" >> $env:GITHUB_ENV
           echo "TAG_MESSAGE=$TAG_MESSAGE" >> $env:GITHUB_ENV
-
 
       - name: Setup .NET Core SDK
         uses: actions/setup-dotnet@v4.3.1
