@@ -60,8 +60,11 @@ namespace ChessBot.Core
             int targetPiece = isEnPassant ? Piece.MakePiece(Piece.Pawn, OpponentColour) : Square[targetSq];
             int targetPieceType = Piece.PieceType(targetPiece);
 
-            int newCastleRights = CurrentGameState.castlingRights;
+            int oldCastleRights = CurrentGameState.castlingRights;
+            int newCastleRights = oldCastleRights;
+            ulong newHash = CurrentGameState.hash;
             int newEnPassantFile = 0;
+            int oldEnPassantFile = CurrentGameState.enPassantFile;
 
             MovePiece(startPiece, startSq, targetSq);
 
@@ -81,6 +84,7 @@ namespace ChessBot.Core
 
                 BitBoard.ToggleSquare(ref ColourBitboards[OpponentColourIndex], capturedPieceSq);
                 BitBoard.ToggleSquare(ref PieceBitboards[targetPiece], capturedPieceSq);
+                newHash ^= Zorbrist.PieceKeys[targetPiece, capturedPieceSq];
             }
 
             if (isPromotion)
@@ -103,11 +107,14 @@ namespace ChessBot.Core
                 newCastleRights &= IsWhiteToMove ? 0b1100 : 0b0011;
                 if (isCastle)
                 {
+                    int rookPiece = Piece.Rook | MoveColour;
                     bool isKingSide = targetSq == BoardHelper.g1 || targetSq == BoardHelper.g8;
                     int rookStartSq = isKingSide ? targetSq + 1 : targetSq - 2;
                     int rookTargetSq = isKingSide ? targetSq - 1 : targetSq + 1;
 
-                    MovePiece(Piece.Rook | MoveColour, rookStartSq, rookTargetSq);
+                    MovePiece(rookPiece, rookStartSq, rookTargetSq);
+                    newHash ^= Zorbrist.PieceKeys[rookPiece, rookStartSq];
+                    newHash ^= Zorbrist.PieceKeys[rookPiece, rookTargetSq];
                 }
             }
 
@@ -128,6 +135,21 @@ namespace ChessBot.Core
                 newCastleRights &= GameState.ClearBlackKingsideMask;
             }
 
+            
+            newHash ^= Zorbrist.PieceKeys[startPiece, startSq];
+            newHash ^= Zorbrist.PieceKeys[Square[targetSq], targetSq];
+            if(oldEnPassantFile != newEnPassantFile)
+            {
+                newHash ^= Zorbrist.EnPassantKeys[oldEnPassantFile];
+                newHash ^= Zorbrist.EnPassantKeys[newEnPassantFile];
+            }
+            if (oldCastleRights != newCastleRights)
+            {
+                newHash ^= Zorbrist.CastlingKeys[oldCastleRights];
+                newHash ^= Zorbrist.CastlingKeys[newCastleRights];
+            }
+            newHash ^= Zorbrist.blackMove;
+            
             IsWhiteToMove = !IsWhiteToMove;
             AllPiecesBitboard = ColourBitboards[WhiteIndex] | ColourBitboards[BlackIndex];
             UpdateSliderBitBoards();
@@ -135,12 +157,14 @@ namespace ChessBot.Core
             int newFiftyMoveCounter = fiftyMoveCounter + 1;
             if (startPieceType == Piece.Pawn || targetPieceType != Piece.None)
             {
+                RepetitionPositionHistory.Clear();
                 newFiftyMoveCounter = 0;
             }
-            GameState newGS = new GameState(targetPieceType, newEnPassantFile, newCastleRights, newFiftyMoveCounter);
+            GameState newGS = new GameState(targetPieceType, newEnPassantFile, newCastleRights, newFiftyMoveCounter, newHash);
             gameStateHistory.Push(newGS);
             CurrentGameState = newGS;
             hasCachedInCheckValue = false;
+            RepetitionPositionHistory.Push(newGS.hash);
         }
         
         public void UnmakeMove(Move move)
@@ -199,6 +223,11 @@ namespace ChessBot.Core
 
                     MovePiece(Piece.Rook | MoveColour, rookTargetSq, rookStartSq);
                 }
+            }
+            
+            if (RepetitionPositionHistory.Count > 0)
+            {
+                RepetitionPositionHistory.Pop();
             }
             
             AllPiecesBitboard = ColourBitboards[WhiteIndex] | ColourBitboards[BlackIndex];
@@ -300,7 +329,10 @@ namespace ChessBot.Core
 
             HalfMoves = (posInfo.fullMoves - 1) * 2 + (IsWhiteToMove ? 0 : 1);
 
-            CurrentGameState = new GameState(Piece.None, posInfo.enPassantFile, castlingRights, posInfo.halfMoves);
+            CurrentGameState = new GameState(Piece.None, posInfo.enPassantFile, castlingRights, posInfo.halfMoves, 0);
+            ulong newHash = Zorbrist.GenerateKeyForBoard(this);
+            CurrentGameState = new GameState(Piece.None, posInfo.enPassantFile, castlingRights, posInfo.halfMoves, newHash);
+            RepetitionPositionHistory.Push(newHash);
             gameStateHistory.Push(CurrentGameState);
         }
 
