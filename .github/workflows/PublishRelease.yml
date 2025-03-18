@@ -68,3 +68,55 @@ jobs:
           asset_path: ./publish/ChessBot.exe
           asset_name: ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
           asset_content_type: application/octet-stream
+  test-job:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code at the tagged commit
+        uses: actions/checkout@v2
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Get the tag name and message from inputs
+        id: tag_info
+        run: |
+          $TAG_NAME = "${{ github.event.inputs.tag_name }}"
+          $TAG_MESSAGE = "${{ github.event.inputs.tag_message }}"
+
+          Write-Host "Tag Name: $TAG_NAME"
+          Write-Host "Tag Message: $TAG_MESSAGE"
+
+          Write-Host "TAG_NAME=$TAG_NAME" >> $env:GITHUB_ENV
+          Write-Host "TAG_MESSAGE=$TAG_MESSAGE" >> $env:GITHUB_ENV
+
+      - name: Set up .NET SDK 9.0
+        uses: actions/setup-dotnet@v1
+        with:
+          dotnet-version: '9.0'
+
+      - name: Publish the project
+        run: |
+          # Publish your .NET Console Application
+          dotnet publish -c Release -r win-x64 --self-contained true --output ./publish
+
+      - name: Create GitHub Release
+        id: create_release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ env.TAG_NAME }}
+          release_name: ChessBot ${{ env.TAG_NAME }} ${{ env.TAG_MESSAGE }}
+          body: 'Release created by GitHub Actions'
+          draft: false
+          prerelease: false
+          dry-run: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Release Asset
+        uses: softprops/action-gh-release@v1
+        with:
+          dry-run: true
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./publish/YourApp.exe
+          asset_name: ChessBot-${{ env.TAG_NAME }}-${{ env.TAG_MESSAGE }}.exe
+          asset_content_type: application/octet-stream
